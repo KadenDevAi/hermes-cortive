@@ -1,9 +1,9 @@
-"""Build a synthetic Cortive library for tests and demos. No real user data.
+"""Build a synthetic Gellius library for tests and demos. No real user data.
 
 Usage: python fixtures/make_fixture.py OUT.db
 
-The schema mirrors Cortive's library at schema version 11 (captures, the standalone
-captures_fts index, collections, deleted_captures, embeddings). Cortive keeps the FTS
+The schema mirrors Gellius's library at schema version 11 (captures, the standalone
+captures_fts index, collections, deleted_captures, embeddings). Gellius keeps the FTS
 index up to date in application code, with no triggers, so rows go into both tables here.
 """
 
@@ -139,7 +139,7 @@ def build(path: Path, *, user_version: int = 11, now: datetime | None = None) ->
         [("tagged-1", "col-garden", 0.9), ("tagged-2", "col-garden", 0.8),
          ("dup-a", "col-bread", 0.9), ("dup-b", "col-bread", 0.9), ("dup-c", "col-bread", 0.9),
          ("hvac-notes", "col-work", 0.95), ("secret", "col-work", 0.5), ("deleted-one", "col-work", 0.4),
-         # collection_id '' is Cortive's marker for a capture the user kept out of collections.
+         # collection_id '' is Gellius's marker for a capture the user kept out of collections.
          ("new-kayak", "", 0.0)],
     )
     conn.execute(f"PRAGMA user_version = {int(user_version)}")

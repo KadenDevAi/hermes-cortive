@@ -1,14 +1,14 @@
-"""Stress test and benchmark for the Cortive memory provider. Standard library only.
+"""Stress test and benchmark for the Gellius memory provider. Standard library only.
 
     python3.12 bench/stress.py                      # real library (read-only) + synthetic scale runs
     python3.12 bench/stress.py --sizes 1000 10000   # choose synthetic library sizes
     python3.12 bench/stress.py --skip-real          # synthetic only
 
-It never writes to your Cortive library. The lock test runs on a temporary copy. Output is
+It never writes to your Gellius library. The lock test runs on a temporary copy. Output is
 timings and counts only: no titles or text from your library are printed.
 
 What it measures:
-  1. Real library: latency of recall (prefetch) and cortive_search over many varied queries.
+  1. Real library: latency of recall (prefetch) and gellius_search over many varied queries.
   2. Hostile input: FTS syntax, SQL fragments, unicode, emoji, 100 KB queries; every call must
      return valid JSON and never raise.
   3. Concurrency: many threads searching at once.
@@ -40,7 +40,7 @@ sys.path.insert(0, str(HERMES_DIR))
 sys.path.insert(0, str(ROOT / "fixtures"))
 import make_fixture  # noqa: E402
 
-spec = importlib.util.spec_from_file_location("cortive_bench", ROOT / "__init__.py",
+spec = importlib.util.spec_from_file_location("gellius_bench", ROOT / "__init__.py",
                                               submodule_search_locations=[str(ROOT)])
 plugin = importlib.util.module_from_spec(spec)
 sys.modules[spec.name] = plugin
@@ -75,7 +75,7 @@ def fmt(ms_values):
 
 
 def make_provider(db: Path, home: Path):
-    p = plugin.CortiveMemoryProvider(db_path=str(db))
+    p = plugin.GelliusMemoryProvider(db_path=str(db))
     if not p.is_available():
         raise SystemExit(p.unavailable_reason())
     p.initialize("bench", hermes_home=str(home), platform="cli")
@@ -90,7 +90,7 @@ def timed(fn, *args, **kwargs):
 
 def queries_from_library(db: Path, n: int, rng: random.Random) -> list[str]:
     """Queries built from words that occur in the library, so most of them have real answers."""
-    conn = plugin.CortiveMemoryProvider._connect(db, 5000)
+    conn = plugin.GelliusMemoryProvider._connect(db, 5000)
     try:
         rows = conn.execute("SELECT title, substr(content, 1, 2000) FROM captures "
                             "WHERE COALESCE(is_encrypted,0)=0 AND content != ''").fetchall()
@@ -125,20 +125,20 @@ def run_real(db: Path, home: Path, rng: random.Random) -> None:
         pre_ms.append(ms)
         recalled += bool(block)
         assert len(block) <= plugin.PREFETCH_BUDGET, "recall over budget"
-        raw, ms = timed(p.handle_tool_call, "cortive_search", {"query": q, "limit": 5})
+        raw, ms = timed(p.handle_tool_call, "gellius_search", {"query": q, "limit": 5})
         search_ms.append(ms)
         out = json.loads(raw)
         assert out["success"], out
         hits += out["count"] > 0
     print(f"1. {len(queries)} queries")
     print(f"   recall (prefetch)  {fmt(pre_ms)}   injected on {recalled}/{len(queries)}")
-    print(f"   cortive_search     {fmt(search_ms)}   had results on {hits}/{len(queries)}")
+    print(f"   gellius_search     {fmt(search_ms)}   had results on {hits}/{len(queries)}")
 
     errors = 0
     host_ms = []
     for q in HOSTILE:
-        for tool, args in (("cortive_search", {"query": q}), ("cortive_get", {"id": q}),
-                           ("cortive_search", {"query": q, "source": q, "since_days": q, "limit": q})):
+        for tool, args in (("gellius_search", {"query": q}), ("gellius_get", {"id": q}),
+                           ("gellius_search", {"query": q, "source": q, "since_days": q, "limit": q})):
             try:
                 raw, ms = timed(p.handle_tool_call, tool, args)
                 json.loads(raw)
@@ -161,7 +161,7 @@ def run_real(db: Path, home: Path, rng: random.Random) -> None:
         for _ in range(per_thread):
             q = r.choice(queries)
             try:
-                raw, ms = timed(p.handle_tool_call, "cortive_search", {"query": q})
+                raw, ms = timed(p.handle_tool_call, "gellius_search", {"query": q})
                 ok = json.loads(raw)["success"]
                 with lock:
                     lat.append(ms)
@@ -188,10 +188,10 @@ def run_real(db: Path, home: Path, rng: random.Random) -> None:
         writer = sqlite3.connect(copy, isolation_level=None)
         writer.execute("BEGIN EXCLUSIVE")
         block, ms_pre = timed(pc.prefetch, "budget notes meeting", session_id="lock")
-        raw, ms_tool = timed(pc.handle_tool_call, "cortive_search", {"query": "budget"})
+        raw, ms_tool = timed(pc.handle_tool_call, "gellius_search", {"query": "budget"})
         writer.execute("ROLLBACK")
         writer.close()
-        raw_after, _ = timed(pc.handle_tool_call, "cortive_search", {"query": queries[0]})
+        raw_after, _ = timed(pc.handle_tool_call, "gellius_search", {"query": queries[0]})
         print(f"4. locked library: recall returned {'nothing' if not block else 'TEXT'} after {ms_pre:.0f} ms; "
               f"search said {json.loads(raw).get('error', 'ok')!r} after {ms_tool:.0f} ms; "
               f"search works again after unlock: {'yes' if json.loads(raw_after)['success'] else 'NO'}")
@@ -279,7 +279,7 @@ def run_scale(sizes: list[int], home: Path, rng: random.Random, vault_max: int) 
             p = make_provider(db, home)
             search_ms, pre_ms, found = [], [], 0
             for cid, q in targets:
-                raw, ms = timed(p.handle_tool_call, "cortive_search", {"query": q, "limit": 5})
+                raw, ms = timed(p.handle_tool_call, "gellius_search", {"query": q, "limit": 5})
                 search_ms.append(ms)
                 found += cid in [r["id"] for r in json.loads(raw)["results"]]
                 p._prefetch_cache.clear()
@@ -287,7 +287,7 @@ def run_scale(sizes: list[int], home: Path, rng: random.Random, vault_max: int) 
                 pre_ms.append(ms)
             size_mb = db.stat().st_size / 1e6
             print(f"\n{n:,} captures  ({size_mb:,.0f} MB library, built in {build_s:.0f} s)")
-            print(f"   cortive_search     {fmt(search_ms)}")
+            print(f"   gellius_search     {fmt(search_ms)}")
             print(f"   recall (prefetch)  {fmt(pre_ms)}")
             print(f"   target capture in top 5: {found}/{len(targets)}")
             if vault:
@@ -314,7 +314,7 @@ def main() -> None:
             if db.is_file():
                 run_real(db, Path(home), rng)
             else:
-                print(f"No Cortive library at {db}; skipping the real-library tests.")
+                print(f"No Gellius library at {db}; skipping the real-library tests.")
         if args.sizes:
             run_scale(args.sizes, Path(home), rng, args.vault_max)
 
