@@ -1,16 +1,16 @@
-name: cortive
-label: Cortive Memory
-version: "0.1.0"
+name: gellius
+label: Gellius Memory
+version: "0.2.0"
 author: Kaden Desmarais
 license: MIT
 homepage: https://github.com/KadenDevAi/hermes-cortive
 description: >-
-  Cortive as Hermes memory: reads the local Cortive knowledge base (SQLite +
+  Gellius as Hermes memory: reads the local Gellius knowledge base (SQLite +
   FTS5) so the agent recalls your captured pages, PDFs, screenshots and
   transcripts instead of starting cold. Read-only, local-only, no cloud.
 requires_hermes: ">=0.21.5"
 platforms:
   - macos
 provides_hooks:
-  - pre_tool_call          # refuses other tools' calls into Cortive's data folder
-  - transform_tool_result  # hides passwords saved in Cortive from other tools' output
+  - pre_tool_call          # refuses other tools' calls into Gellius's data folder
+  - transform_tool_result  # hides passwords saved in Gellius from other tools' output
