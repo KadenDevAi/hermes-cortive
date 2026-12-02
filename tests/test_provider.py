@@ -999,7 +999,7 @@ class FirstRunTests(ProviderTestCase):
         available, reason = self.unavailable(installed=False)
         self.assertFalse(available)
         self.assertIn("isn't installed", reason)
-        self.assertIn("https://github.com/KadenDevAi/cortive-releases", reason)
+        self.assertIn("https://github.com/KadenDevAi/gellius-releases", reason)
 
     def test_installed_but_never_opened_says_to_open_it(self):
         available, reason = self.unavailable(installed=True)
@@ -1011,14 +1011,14 @@ class FirstRunTests(ProviderTestCase):
         available, reason = self.unavailable(installed=False, platform="linux")
         self.assertFalse(available)
         self.assertIn("Mac", reason)
-        self.assertIn("https://github.com/KadenDevAi/cortive-releases", reason)
+        self.assertIn("https://github.com/KadenDevAi/gellius-releases", reason)
 
     def test_on_windows_not_installed_says_where_to_get_gellius(self):
         available, reason = self.unavailable(installed=False, platform="win32")
         self.assertFalse(available)
         self.assertIn("isn't installed on this PC", reason)
         self.assertNotIn("can't run here", reason)
-        self.assertIn("https://github.com/KadenDevAi/cortive-releases", reason)
+        self.assertIn("https://github.com/KadenDevAi/gellius-releases", reason)
 
     def test_app_is_found_under_its_new_name_and_its_old_one(self):
         # The app was renamed Cortive -> Gellius: either .app, in either Applications folder, counts.

@@ -9,7 +9,7 @@ body:
 
         **Bug reports are public.** Anyone can read them. Please don't paste anything from your Gellius library (page text, PDFs, screenshots, transcripts, titles or links), what Hermes recalled from it, passwords, API keys, or other private details. Describe the problem in general terms instead.
 
-        If the problem is in the Gellius app itself rather than in Hermes, report it at [cortive-releases](https://github.com/KadenDevAi/cortive-releases/issues/new/choose).
+        If the problem is in the Gellius app itself rather than in Hermes, report it at [gellius-releases](https://github.com/KadenDevAi/gellius-releases/issues/new/choose).
   - type: input
     id: plugin-version
     attributes:

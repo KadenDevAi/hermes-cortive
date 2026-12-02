@@ -52,7 +52,7 @@ PREFETCH_APP_TIMEOUT_S = 1.5     # recall: the same, but it must never stall a t
 APP_MAX_REPLY_BYTES = 256 * 1024
 CONFIG_FILE = "config.json"      # <hermes home>/plugin-data/gellius/config.json
 OLD_PROVIDER_NAME = "cortive"    # the plugin's name before the rename; its settings are still read
-DOWNLOAD_URL = "https://github.com/KadenDevAi/cortive-releases"
+DOWNLOAD_URL = "https://github.com/KadenDevAi/gellius-releases"
 MODEL_DOWNLOAD = "about 865 MB"  # Gellius's on-device search files, fetched on first launch
 
 BUSY_TIMEOUT_MS = 5000           # tool calls wait this long for a capture in progress
