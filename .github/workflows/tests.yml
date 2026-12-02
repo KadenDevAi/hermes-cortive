@@ -30,7 +30,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Windows: Cortive for Windows talks to the plugin through a named pipe instead of a socket.
+        # Windows: Gellius for Windows talks to the plugin through a named pipe instead of a socket.
         os: [ubuntu-latest, windows-latest]
     defaults:
       run:

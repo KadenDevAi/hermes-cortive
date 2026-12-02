@@ -1,5 +1,5 @@
 name: Bug report
-description: Cortive Memory isn't working as it should in Hermes.
+description: Gellius Memory isn't working as it should in Hermes.
 labels: ["bug"]
 body:
   - type: markdown
@@ -7,14 +7,14 @@ body:
       value: |
         Thanks for taking the time to report this.
 
-        **Bug reports are public.** Anyone can read them. Please don't paste anything from your Cortive library (page text, PDFs, screenshots, transcripts, titles or links), what Hermes recalled from it, passwords, API keys, or other private details. Describe the problem in general terms instead.
+        **Bug reports are public.** Anyone can read them. Please don't paste anything from your Gellius library (page text, PDFs, screenshots, transcripts, titles or links), what Hermes recalled from it, passwords, API keys, or other private details. Describe the problem in general terms instead.
 
-        If the problem is in the Cortive app itself rather than in Hermes, report it at [cortive-releases](https://github.com/KadenDevAi/cortive-releases/issues/new/choose).
+        If the problem is in the Gellius app itself rather than in Hermes, report it at [cortive-releases](https://github.com/KadenDevAi/cortive-releases/issues/new/choose).
   - type: input
     id: plugin-version
     attributes:
       label: Plugin version
-      description: Run `hermes plugins list` and copy the Version shown for `cortive`.
+      description: Run `hermes plugins list` and copy the Version shown for `gellius`.
       placeholder: "0.1.0"
     validations:
       required: true
@@ -27,10 +27,10 @@ body:
     validations:
       required: true
   - type: input
-    id: cortive-version
+    id: gellius-version
     attributes:
-      label: Cortive version
-      description: Shown at the bottom of Cortive's Settings, for example "Cortive 0.2.0". Write "not installed" if you don't have Cortive.
+      label: Gellius version
+      description: Shown at the bottom of Gellius's Settings, for example "Gellius 0.2.0". Write "not installed" if you don't have Gellius.
       placeholder: "0.2.0"
     validations:
       required: true
