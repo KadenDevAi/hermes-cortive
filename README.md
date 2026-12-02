@@ -4,7 +4,7 @@
 
 **Hermes remembers what you tell it. Gellius remembers what you saved.**
 
-[Gellius](https://github.com/KadenDevAi/cortive-releases) is a private knowledge base for your Mac or Windows PC. It keeps the web pages, PDFs, screenshots, voice memos, documents and clipboard snippets you capture, and finds them again by meaning, with an on-device model. This plugin adds that library to Hermes's memory, alongside the built-in memory Hermes already keeps. Ask Hermes about something you read last month, and it answers from what you actually saved, with the date and the source.
+[Gellius](https://github.com/KadenDevAi/gellius-releases) is a private knowledge base for your Mac or Windows PC. It keeps the web pages, PDFs, screenshots, voice memos, documents and clipboard snippets you capture, and finds them again by meaning, with an on-device model. This plugin adds that library to Hermes's memory, alongside the built-in memory Hermes already keeps. Ask Hermes about something you read last month, and it answers from what you actually saved, with the date and the source.
 
 - **Recall without being asked.** Before each reply, Hermes gets up to three relevant captures (1,200 characters at most) from your library. With the Gellius app running, recall judges relevance by meaning: on 50 everyday prompts ("write a haiku", "convert 72°F") it attached something to 7, while still recalling the right capture for 48 of 51 questions about saved material. Without the app it only recalls when your message refers to your saved material ("my notes on…", "I saved…", "remember…"), because word matches alone can't judge relevance.
 - **Three tools for digging deeper:**
@@ -19,17 +19,17 @@
 The plugin reads the library the Gellius desktop app creates, so install Gellius first (free public beta, Apple silicon Mac, macOS 14 or later):
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/KadenDevAi/cortive-releases/main/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/KadenDevAi/gellius-releases/main/install.sh | bash
 ```
 
-Or download the DMG from [Gellius's releases](https://github.com/KadenDevAi/cortive-releases/releases/latest). Open Gellius once and capture a few things (a page, a screenshot, a PDF).
+Or download the DMG from [Gellius's releases](https://github.com/KadenDevAi/gellius-releases/releases/latest). Open Gellius once and capture a few things (a page, a screenshot, a PDF).
 
 On a Windows 10 or 11 PC, install Gellius for Windows from the same releases page once it is published there, open it once, and capture a few things. Hermes runs natively on Windows; the plugin works the same way there.
 
 ## Install
 
 ```bash
-hermes plugins install KadenDevAi/hermes-cortive
+hermes plugins install KadenDevAi/hermes-gellius
 hermes config set memory.provider gellius
 ```
 
@@ -47,7 +47,7 @@ Gellius used to be called Cortive, and so did this plugin. Same app, same librar
 
 ```bash
 hermes plugins remove cortive
-hermes plugins install KadenDevAi/hermes-cortive
+hermes plugins install KadenDevAi/hermes-gellius
 hermes config set memory.provider gellius
 ```
 
