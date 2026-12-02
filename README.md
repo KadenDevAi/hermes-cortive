@@ -37,7 +37,7 @@ hermes config set memory.provider gellius
 
 Start a new chat. The system prompt now says `Gellius knowledge base active: N captures`, and replies that used your library show `🧠 Gellius — recalled N memories`.
 
-Gellius keeps its library at `~/Library/Application Support/cortive-ai/cortive.db` on a Mac and `%APPDATA%\cortive-ai\cortive.db` on Windows. If yours is somewhere else, run `hermes memory setup` and set `db_path`, or set the `GELLIUS_DB_PATH` environment variable (the old name, `CORTIVE_DB_PATH`, still works).
+Gellius keeps its library at `~/Library/Application Support/Gellius Library/gellius.db` on a Mac and `%APPDATA%\Gellius Library\gellius.db` on Windows (`cortive-ai\cortive.db` before Gellius 0.2.6; the plugin finds either). If yours is somewhere else, run `hermes memory setup` and set `db_path`, or set the `GELLIUS_DB_PATH` environment variable (the old name, `CORTIVE_DB_PATH`, still works).
 
 Hermes uses one external memory provider at a time, so selecting `gellius` replaces any other provider you had (Hermes's built-in memory keeps working).
 
@@ -57,9 +57,9 @@ A `db_path` you set for the old plugin is still used. If Hermes runs as a gatewa
 
 | | |
 |---|---|
-| **Reads** | Gellius's library file (`cortive.db`), opened with SQLite `mode=ro` and `query_only`, so a write is refused by SQLite itself. Tables: `captures`, `captures_fts`, `collections`, `deleted_captures`. |
+| **Reads** | Gellius's library file (`gellius.db`), opened with SQLite `mode=ro` and `query_only`, so a write is refused by SQLite itself. Tables: `captures`, `captures_fts`, `collections`, `deleted_captures`. |
 | **Writes** | Only inside Hermes's own data folder: `<hermes home>/plugin-data/gellius/config.json` (if you set `db_path`) and `…/screenshots/<id>.png` when `gellius_get` opens a capture that has a screenshot. |
-| **Talks to** | The Gellius app on the same computer. On a Mac, through its private search socket (`~/Library/Application Support/Cortive/agent/search.sock`, readable only by your account). On Windows, through a private named pipe whose random name the app writes to `%LOCALAPPDATA%\cortive-ai\agent\search.pipe` (readable only by your account); the plugin opens only a pipe named like Gellius's own. It sends the search text and gets back capture ids and scores. If the app isn't running, nothing is sent and search falls back to words. Override the path (the socket, or on Windows the file holding the pipe's name) with `GELLIUS_AGENT_SOCKET` (or its old name, `CORTIVE_AGENT_SOCKET`). |
+| **Talks to** | The Gellius app on the same computer. On a Mac, through its private search socket (`~/Library/Application Support/Gellius/agent/search.sock`, readable only by your account). On Windows, through a private named pipe whose random name the app writes to `%LOCALAPPDATA%\Gellius Data\agent\search.pipe` (readable only by your account); the plugin opens only a pipe named like Gellius's own. It sends the search text and gets back capture ids and scores. If the app isn't running, nothing is sent and search falls back to words. Override the path (the socket, or on Windows the file holding the pipe's name) with `GELLIUS_AGENT_SOCKET` (or its old name, `CORTIVE_AGENT_SOCKET`). |
 | **Never** | Network calls, credentials, `.env`/`auth.json`/keychain reads, background services, changes to Gellius's library or settings, self-updates. |
 | **Skips** | Encrypted captures, captures you deleted (in Gellius's Recently Deleted), and captures with no text. |
 
