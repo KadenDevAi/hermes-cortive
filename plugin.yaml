@@ -3,7 +3,7 @@ label: Gellius Memory
 version: "0.2.0"
 author: Kaden Desmarais
 license: MIT
-homepage: https://github.com/KadenDevAi/hermes-cortive
+homepage: https://github.com/KadenDevAi/hermes-gellius
 description: >-
   Gellius as Hermes memory: reads the local Gellius knowledge base (SQLite +
   FTS5) so the agent recalls your captured pages, PDFs, screenshots and

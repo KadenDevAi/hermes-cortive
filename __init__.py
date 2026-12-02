@@ -52,7 +52,7 @@ PREFETCH_APP_TIMEOUT_S = 1.5     # recall: the same, but it must never stall a t
 APP_MAX_REPLY_BYTES = 256 * 1024
 CONFIG_FILE = "config.json"      # <hermes home>/plugin-data/gellius/config.json
 OLD_PROVIDER_NAME = "cortive"    # the plugin's name before the rename; its settings are still read
-DOWNLOAD_URL = "https://github.com/KadenDevAi/cortive-releases"
+DOWNLOAD_URL = "https://github.com/KadenDevAi/gellius-releases"
 MODEL_DOWNLOAD = "about 865 MB"  # Gellius's on-device search files, fetched on first launch
 
 BUSY_TIMEOUT_MS = 5000           # tool calls wait this long for a capture in progress
@@ -196,16 +196,35 @@ class GelliusError(Exception):
 # -- Pure helpers (no instance state) -----------------------------------------
 
 
-def default_db_path() -> Path:
-    """Where the Gellius desktop app keeps its library on this OS."""
-    home = Path.home()
+def _first_existing(*paths: Path) -> Path:
+    """The first of these that exists, else the first: the app's newest name."""
+    return next((p for p in paths if p.exists()), paths[0])
+
+
+def _user_data_base(home: Path) -> Path:
+    """The per-user folder the library folder is in (%APPDATA% on Windows)."""
     if sys.platform == "darwin":
-        return home / "Library" / "Application Support" / "cortive-ai" / "cortive.db"
-    if os.name == "nt":
-        base = os.environ.get("APPDATA") or str(home / "AppData" / "Roaming")
-        return Path(base) / "cortive-ai" / "cortive.db"
-    base = os.environ.get("XDG_DATA_HOME") or str(home / ".local" / "share")
-    return Path(base) / "cortive-ai" / "cortive.db"
+        return home / "Library" / "Application Support"
+    if sys.platform == "win32":
+        return Path(os.environ.get("APPDATA") or str(home / "AppData" / "Roaming"))
+    return Path(os.environ.get("XDG_DATA_HOME") or str(home / ".local" / "share"))
+
+
+def _user_local_base(home: Path) -> Path:
+    """The per-user folder the app folder is in (%LOCALAPPDATA% on Windows)."""
+    if sys.platform == "win32":
+        return Path(os.environ.get("LOCALAPPDATA") or str(home / "AppData" / "Local"))
+    return _user_data_base(home)
+
+
+def default_db_path() -> Path:
+    """Where the Gellius desktop app keeps its library on this OS. Gellius 0.2.6 renames
+    cortive-ai/cortive.db to "Gellius Library/gellius.db" on its first start; a library it
+    couldn't rename (yet) is used where it is, as the app does."""
+    base = _user_data_base(Path.home())
+    return _first_existing(base / "Gellius Library" / "gellius.db",
+                           base / "Gellius Library" / "cortive.db",
+                           base / "cortive-ai" / "cortive.db")
 
 
 def query_terms(text: Any) -> list[str]:
@@ -1499,18 +1518,19 @@ SYSTEM_APPLICATIONS = Path("/Applications")
 def gellius_app_installed() -> bool:
     """Whether Gellius is where its installer puts it (or the app has run as this user).
 
-    The app was called Cortive before it became Gellius, so the old app name counts too. Its data
-    folders kept their Cortive names on purpose (existing libraries live there)."""
+    The app was called Cortive before it became Gellius, so the old app name counts too, and so
+    do its data folders under their names before and after 0.2.6 renamed them."""
     home = Path.home()
     if sys.platform == "win32":
         local = Path(os.environ.get("LOCALAPPDATA") or str(home / "AppData" / "Local"))
         return any(p.exists() for p in (local / "Gellius" / "cortive-desktop.exe",
-                                         local / "Cortive" / "cortive-desktop.exe", local / "cortive-ai"))
+                                         local / "Cortive" / "cortive-desktop.exe",
+                                         local / "Gellius Data", local / "cortive-ai"))
     if sys.platform != "darwin":
         return False
     return any(p.exists() for folder in (SYSTEM_APPLICATIONS, home / "Applications")
                for p in (folder / "Gellius.app", folder / "Cortive.app")) \
-        or (home / "Library" / "Application Support" / "Cortive").exists()
+        or any((home / "Library" / "Application Support" / name).exists() for name in ("Gellius", "Cortive"))
 
 
 def _env(names: tuple[str, ...]) -> str:
@@ -1635,16 +1655,14 @@ def _pipe_done(ov: Any, wait_ms: int) -> bool:
 
 
 def default_socket_path() -> Path:
-    """Where the running Gellius app listens for agent searches (see the app's agent_socket.rs)."""
-    home = Path.home()
-    if sys.platform == "darwin":
-        return home / "Library" / "Application Support" / "Cortive" / "agent" / "search.sock"
-    if os.name == "nt":
+    """Where the running Gellius app listens for agent searches (see the app's agent_socket.rs):
+    in its app folder, "Gellius" ("Gellius Data" on Windows) since 0.2.6, before that "Cortive"
+    ("cortive-ai")."""
+    local = _user_local_base(Path.home())
+    if sys.platform == "win32":
         # On Windows: the file holding the app's pipe name (readable only by this account).
-        base = os.environ.get("LOCALAPPDATA") or str(home / "AppData" / "Local")
-        return Path(base) / "cortive-ai" / "agent" / "search.pipe"
-    base = os.environ.get("XDG_DATA_HOME") or str(home / ".local" / "share")
-    return Path(base) / "Cortive" / "agent" / "search.sock"
+        return _first_existing(local / "Gellius Data", local / "cortive-ai") / "agent" / "search.pipe"
+    return _first_existing(local / "Gellius", local / "Cortive") / "agent" / "search.sock"
 
 
 def app_search(path: Path, query: str, limit: int, timeout: float,
@@ -1833,20 +1851,37 @@ class ToolGuard:
         and a Windows folder written with \\, \\\\ (JSON, Python strings) or /, all compare equal."""
         return text.lower().replace("\\", "").replace("/", "")
 
-    # Cortive's Windows folders as a command can name them without spelling the path out:
-    # %APPDATA%\cortive-ai (the library) and %LOCALAPPDATA%\cortive-ai (secret, pairing, agent
-    # pipe name), in cmd's %VAR% and PowerShell's $env:VAR / ${env:VAR} forms. Already _flat.
+    # Gellius's Windows folders as a command can name them without spelling the path out:
+    # %APPDATA%\Gellius Library (the library) and %LOCALAPPDATA%\Gellius Data (secret, pairing,
+    # agent pipe name), both cortive-ai before 0.2.6, in cmd's %VAR% and PowerShell's $env:VAR /
+    # ${env:VAR} forms. Already _flat.
     _ENV_FOLDER_MARKERS = tuple(
-        f"{form.format(var)}cortive-ai"
-        for var in ("appdata", "localappdata")
+        f"{form.format(var)}{folder}"
+        for var, folder in (("appdata", "gellius library"), ("localappdata", "gellius data"),
+                            ("appdata", "cortive-ai"), ("localappdata", "cortive-ai"))
         for form in ("%{}%", "$env:{}", "${{env:{}}}")
     )
 
+    # Every name the library and the app folder (pairing secret, agent socket) have had, as the
+    # end of a path, on a Mac, on Windows and on Linux, since 0.2.6 and before. Checked on every
+    # system, whichever folder the library is in now: they are distinctive, and a command may
+    # name another system's path. Already _flat.
+    _FOLDER_TAIL_MARKERS = (
+        "application supportgellius",        # Mac: Gellius, Gellius Library
+        "application supportcortive",        # Mac before 0.2.6: Cortive, cortive-ai
+        "appdataroaminggellius library", "appdatalocalgellius data",
+        "appdataroamingcortive-ai", "appdatalocalcortive-ai",
+        ".localsharegellius",
+        ".localsharecortive",
+    )
+    _FILE_MARKERS = ("gellius.db", "cortive.db")
+
     def _folder_markers(self) -> list[str]:
         db = self._db_path()
+        fixed = (*self._FILE_MARKERS, *self._ENV_FOLDER_MARKERS, *self._FOLDER_TAIL_MARKERS)
         if db is None:
-            return ["cortive.db", *self._ENV_FOLDER_MARKERS]
-        markers = {"cortive.db", db.name.lower(), *self._ENV_FOLDER_MARKERS}
+            return list(fixed)
+        markers = {db.name.lower(), *fixed}
         for folder in {db.parent, db.parent.resolve() if db.parent.exists() else db.parent}:
             markers.add(self._flat(str(folder)))
             markers.add(self._flat(str(folder).replace(str(Path.home()), "~")))

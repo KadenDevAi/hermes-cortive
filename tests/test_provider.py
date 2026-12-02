@@ -692,6 +692,30 @@ class ToolGuardTests(ProviderTestCase):
                            ("terminal", {"command": r"Get-ChildItem $env:LOCALAPPDATA\Programs"})]:
             self.assertIsNone(g.pre_tool_call(tool_name=name, args=args), args)
 
+    def test_gellius_folders_under_their_0_2_6_names_are_blocked_too(self):
+        # Gellius 0.2.6 renames its folders: the library is "Gellius Library" (gellius.db), and the
+        # app folder, which holds the pairing secret and the agent socket, is "Gellius" on a Mac
+        # and "Gellius Data" on Windows. The guard covers the new names and the old ones on every
+        # system, whichever the library is in now. Plain strings, so this runs everywhere.
+        g = self.guard()
+        for name, args in [("terminal", {"command": r"sqlite3 ~/Library/Application\ Support/Gellius\ Library/gellius.db .dump"}),
+                           ("read_file", {"path": "/Users/kim/Library/Application Support/Gellius Library/gellius.db-wal"}),
+                           ("execute_code", {"code": "import sqlite3; sqlite3.connect('gellius.db')"}),
+                           ("terminal", {"command": "cat '/Users/kim/Library/Application Support/Gellius/hmac_secret'"}),
+                           ("terminal", {"command": r"cat ~/Library/Application\ Support/Cortive/hmac_secret"}),
+                           ("terminal", {"command": r"type %APPDATA%\Gellius Library\gellius.db"}),
+                           ("terminal", {"command": r"Get-ChildItem $env:LOCALAPPDATA\Gellius Data\agent"}),
+                           ("terminal", {"command": r"type C:\Users\Kim\AppData\Roaming\Gellius Library\gellius.db"}),
+                           ("terminal", {"command": r"type C:\Users\Kim\AppData\Local\Gellius Data\hmac_secret"}),
+                           ("terminal", {"command": "ls ~/.local/share/Gellius\\ Library"})]:
+            out = g.pre_tool_call(tool_name=name, args=args)
+            self.assertEqual("block", (out or {}).get("action"), args)
+        # The program itself and other apps' folders stay open.
+        for name, args in [("terminal", {"command": "ls /Applications/Gellius.app"}),
+                           ("terminal", {"command": r"dir %LOCALAPPDATA%\Gellius"}),
+                           ("read_file", {"path": "/Users/kim/Library/Application Support/Code/settings.json"})]:
+            self.assertIsNone(g.pre_tool_call(tool_name=name, args=args), args)
+
     def test_a_saved_password_is_hidden_from_every_other_tools_output(self):
         import base64
         g = self.guard()
@@ -999,7 +1023,7 @@ class FirstRunTests(ProviderTestCase):
         available, reason = self.unavailable(installed=False)
         self.assertFalse(available)
         self.assertIn("isn't installed", reason)
-        self.assertIn("https://github.com/KadenDevAi/cortive-releases", reason)
+        self.assertIn("https://github.com/KadenDevAi/gellius-releases", reason)
 
     def test_installed_but_never_opened_says_to_open_it(self):
         available, reason = self.unavailable(installed=True)
@@ -1011,14 +1035,14 @@ class FirstRunTests(ProviderTestCase):
         available, reason = self.unavailable(installed=False, platform="linux")
         self.assertFalse(available)
         self.assertIn("Mac", reason)
-        self.assertIn("https://github.com/KadenDevAi/cortive-releases", reason)
+        self.assertIn("https://github.com/KadenDevAi/gellius-releases", reason)
 
     def test_on_windows_not_installed_says_where_to_get_gellius(self):
         available, reason = self.unavailable(installed=False, platform="win32")
         self.assertFalse(available)
         self.assertIn("isn't installed on this PC", reason)
         self.assertNotIn("can't run here", reason)
-        self.assertIn("https://github.com/KadenDevAi/cortive-releases", reason)
+        self.assertIn("https://github.com/KadenDevAi/gellius-releases", reason)
 
     def test_app_is_found_under_its_new_name_and_its_old_one(self):
         # The app was renamed Cortive -> Gellius: either .app, in either Applications folder, counts.
@@ -1035,6 +1059,56 @@ class FirstRunTests(ProviderTestCase):
                          mock.patch.object(plugin.Path, "home", lambda: home), \
                          mock.patch.object(plugin.sys, "platform", "darwin"):
                         self.assertEqual(app is not None, plugin.gellius_app_installed())
+
+    def test_the_library_is_found_under_its_0_2_6_name_first_then_its_old_one(self):
+        # Gellius 0.2.6 renames cortive-ai/cortive.db to "Gellius Library/gellius.db". If the folder
+        # moved but the database couldn't be renamed, it is cortive.db in the new folder.
+        from unittest import mock
+        for platform, base_of in (("darwin", lambda home: home / "Library" / "Application Support"),
+                                  ("win32", lambda home: home / "Roaming")):
+            with self.subTest(platform=platform), tempfile.TemporaryDirectory() as tmp:
+                home = Path(tmp)
+                base = base_of(home)
+                new = base / "Gellius Library" / "gellius.db"
+                half = base / "Gellius Library" / "cortive.db"
+                old = base / "cortive-ai" / "cortive.db"
+                with mock.patch.object(plugin.Path, "home", lambda: home), \
+                     mock.patch.object(plugin.sys, "platform", platform), \
+                     mock.patch.dict(os.environ, {"APPDATA": str(home / "Roaming")}):
+                    self.assertEqual(new, plugin.default_db_path(), "neither: the new name")
+                    old.parent.mkdir(parents=True)
+                    old.write_bytes(b"")
+                    self.assertEqual(old, plugin.default_db_path(), "only the old one")
+                    half.parent.mkdir(parents=True)
+                    half.write_bytes(b"")
+                    self.assertEqual(half, plugin.default_db_path(), "folder moved, database not renamed")
+                    new.write_bytes(b"")
+                    self.assertEqual(new, plugin.default_db_path(), "the new one wins")
+
+    def test_the_agent_socket_is_found_in_the_0_2_6_app_folder_first(self):
+        from unittest import mock
+        for platform, folders in (("darwin", ("Library/Application Support/Gellius", "Library/Application Support/Cortive")),
+                                  ("win32", ("Local/Gellius Data", "Local/cortive-ai"))):
+            name = "search.pipe" if platform == "win32" else "search.sock"
+            with self.subTest(platform=platform), tempfile.TemporaryDirectory() as tmp:
+                home = Path(tmp)
+                new, old = home / folders[0], home / folders[1]
+                with mock.patch.object(plugin.Path, "home", lambda: home), \
+                     mock.patch.object(plugin.sys, "platform", platform), \
+                     mock.patch.dict(os.environ, {"LOCALAPPDATA": str(home / "Local")}):
+                    self.assertEqual(new / "agent" / name, plugin.default_socket_path())
+                    old.mkdir(parents=True)
+                    self.assertEqual(old / "agent" / name, plugin.default_socket_path())
+                    new.mkdir(parents=True)
+                    self.assertEqual(new / "agent" / name, plugin.default_socket_path())
+
+    def test_windows_app_data_folder_under_its_0_2_6_name_counts_as_installed(self):
+        from unittest import mock
+        with tempfile.TemporaryDirectory() as tmp:
+            (Path(tmp) / "Gellius Data").mkdir()
+            with mock.patch.dict(os.environ, {"LOCALAPPDATA": tmp}), \
+                 mock.patch.object(plugin.sys, "platform", "win32"):
+                self.assertTrue(plugin.gellius_app_installed())
 
     def test_windows_app_is_found_in_its_new_folder_and_its_old_one(self):
         from unittest import mock
