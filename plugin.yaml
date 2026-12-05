@@ -11,6 +11,7 @@ description: >-
 requires_hermes: ">=0.21.5"
 platforms:
   - macos
+  - windows
 provides_hooks:
   - pre_tool_call          # refuses other tools' calls into Gellius's data folder
   - transform_tool_result  # hides passwords saved in Gellius from other tools' output
